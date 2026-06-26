@@ -1,8 +1,16 @@
 use std::path::{Path, PathBuf};
 
-use axum::{Router, extract::Query, response::IntoResponse, routing::get};
-use iconator::get_icon_for_file;
+use axum::{
+    Router,
+    body::Body,
+    extract::Query,
+    http::{StatusCode, header},
+    response::IntoResponse,
+    routing::get,
+};
+use iconator::{get_icon_for_file, get_icon_for_folder};
 use serde::Deserialize;
+use tokio_util::io::ReaderStream;
 
 #[tokio::main]
 async fn main() {
@@ -17,10 +25,35 @@ async fn main() {
 async fn get_for_file(query_param: Query<MyPath>) -> impl IntoResponse {
     let my_path = query_param.0;
     // I've implemented `AsRef<Path> for MyPath ` below so we don't have to use ugly
-    // let id = get_icon_for_file(<PathBuf as AsRef<Path>>::as_ref(&my_path.path));
-    let id = get_icon_for_file(my_path);
+    // get_icon_for_file(<PathBuf as AsRef<Path>>::as_ref(&my_path.path));
+    id_to_response(get_icon_for_file(my_path)).await
+}
 
-    format!("file id is: {id:?}")
+async fn id_to_response(id: Option<u64>) -> impl IntoResponse {
+    let id = match id {
+        Some(id) => id,
+        None => return Err((StatusCode::NOT_FOUND, "Icon not found".to_string())),
+    };
+
+    let svg_file_path = format!("./icons/{}.svg", id);
+    // We need to make sure that it is tokio's `File` indeed so that we do not block the runtime
+    let file = match tokio::fs::File::open(svg_file_path).await {
+        Ok(file) => file,
+        // 500 because this should not happen if the map is correctly built
+        Err(err) => {
+            return Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("File not found: {}", err),
+            ));
+        }
+    };
+    // convert the `AsyncRead` into `Stream` and `Body`
+    let stream = ReaderStream::new(file);
+    let body = Body::from_stream(stream);
+
+    let headers = [(header::CONTENT_TYPE, "image/svg+xml")];
+
+    Ok((headers, body))
 }
 
 // allows us to automatically deserialize and fail with 400 bad request if the key is not `path`
@@ -31,7 +64,7 @@ struct MyPath {
     path: PathBuf,
 }
 
-// todo figure out how to enable `serde try_from` above
+// TODO: figure out how to enable `serde try_from` above
 // impl TryFrom<PathBuf> for MyPath {
 //     type Error = PathParseError;
 
