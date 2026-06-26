@@ -15,7 +15,9 @@ use tokio_util::io::ReaderStream;
 #[tokio::main]
 async fn main() {
     // build our application with a single route
-    let app = Router::new().route("/for_file", get(get_for_file));
+    let app = Router::new()
+        .route("/for_file", get(get_for_file))
+        .route("/for_folder", get(get_for_folder));
 
     // run our app with hyper, listening globally on port 3000
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
@@ -27,6 +29,11 @@ async fn get_for_file(query_param: Query<MyPath>) -> impl IntoResponse {
     // I've implemented `AsRef<Path> for MyPath ` below so we don't have to use ugly
     // get_icon_for_file(<PathBuf as AsRef<Path>>::as_ref(&my_path.path));
     id_to_response(get_icon_for_file(my_path)).await
+}
+
+async fn get_for_folder(query_param: Query<MyPath>) -> impl IntoResponse {
+    let my_path = query_param.0;
+    id_to_response(get_icon_for_folder(my_path)).await
 }
 
 async fn id_to_response(id: Option<u64>) -> impl IntoResponse {
