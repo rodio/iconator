@@ -16,3 +16,26 @@ This repository contains a simple file-icon lookup library as may be used by IDE
 Keep your audience in mind. We’re not interested in a perfect solution but one where we see your thought-process and working style in action.
   
 You may add these notes at the end of this file if you wish.
+
+## Notes
+
+#### Web library
+
+Axum, mostly because I'm more familiar with it, also it is very modular and allows to leverage a large ecosystem around it.
+
+#### Other libraries
+
+I always try to use the minimal amount of crates because of supply chain attacks. So I've only used tokio-, axum-, and serde-related crates here. thiserror or anyhow could be used to avoid error-related boilerplate code.
+
+#### Architecture
+
+Not much architecting in such a small app, but the idea was to use Rust's type system to encode as much user input validation as possible and get parse-related error handling from serde+axum "for free". As the app grows, we could add DTOs as well.
+
+#### Productionize 
+
+Axum's ecosystem would be useful for this. The [examples](https://github.com/tokio-rs/axum/tree/main/examples) directory of the Axum repository shows how to add logging, metrics, authentication, etc.
+
+Deployment would depend on the existing infrastructure, the size of the app, its importance, and the projections of user growth, but such apps should almost always be containerized for reproducibility, isolation, ease of deployment. Could be deployed as a part of k8s cluster, or in a serverless environment.
+
+For observability I would rely on widely-used OpenTelemetry standard and hook it up to Axum as middleware.
+
