@@ -26,12 +26,37 @@ async fn get_for_file(query_param: Query<MyPath>) -> impl IntoResponse {
 // allows us to automatically deserialize and fail with 400 bad request if the key is not `path`
 // with a nice message `missing field `path``
 #[derive(Deserialize, Debug)]
+// #[serde(try_from = "PathBuf")]
 struct MyPath {
     path: PathBuf,
 }
 
+// todo figure out how to enable `serde try_from` above
+// impl TryFrom<PathBuf> for MyPath {
+//     type Error = PathParseError;
+
+//     fn try_from(value: PathBuf) -> Result<Self, Self::Error> {
+//         value.file_name().ok_or(PathParseError(
+//             "can not parse file name; terminates in `..`?".to_string(),
+//         ))?;
+//         value
+//             .extension()
+//             .ok_or(PathParseError("file has no extension".to_string()))?;
+//         Ok(MyPath { path: value })
+//     }
+// }
+
 impl AsRef<Path> for MyPath {
     fn as_ref(&self) -> &Path {
         self.path.as_ref()
+    }
+}
+
+pub struct PathParseError(String);
+
+// could use thiserror or anyhow etc.
+impl std::fmt::Display for PathParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "error: {}", self.0)
     }
 }
