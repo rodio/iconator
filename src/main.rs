@@ -14,10 +14,9 @@ use tokio_util::io::ReaderStream;
 
 #[tokio::main]
 async fn main() {
-    // build our application with a single route
     let app = Router::new()
-        .route("/for_file", get(get_for_file))
-        .route("/for_folder", get(get_for_folder));
+        .route("/for_file", get(get_for_file)) // curl -i localhost:3000/for_file?path=build.rs
+        .route("/for_folder", get(get_for_folder)); // curl -i localhost:3000/for_folder?path=src
 
     // run our app with hyper, listening globally on port 3000
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
@@ -74,7 +73,7 @@ struct MyPath {
 // TODO: figure out how to enable `serde try_from` above
 // it should be not TryFrom<PathBuf>, but TryFrom<SomethingElse>
 // would have been easier with POST requests instead of query params
-// But the idea is to leverage serde+axum to automatically validate user input
+// but the idea is to leverage serde+axum to automatically validate user input
 impl TryFrom<PathBuf> for MyPath {
     type Error = PathParseError;
 
