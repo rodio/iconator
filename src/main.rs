@@ -72,19 +72,22 @@ struct MyPath {
 }
 
 // TODO: figure out how to enable `serde try_from` above
-// impl TryFrom<PathBuf> for MyPath {
-//     type Error = PathParseError;
+// it should be not TryFrom<PathBuf>, but TryFrom<SomethingElse>
+// would have been easier with POST requests instead of query params
+// But the idea is to leverage serde+axum to automatically validate user input
+impl TryFrom<PathBuf> for MyPath {
+    type Error = PathParseError;
 
-//     fn try_from(value: PathBuf) -> Result<Self, Self::Error> {
-//         value.file_name().ok_or(PathParseError(
-//             "can not parse file name; terminates in `..`?".to_string(),
-//         ))?;
-//         value
-//             .extension()
-//             .ok_or(PathParseError("file has no extension".to_string()))?;
-//         Ok(MyPath { path: value })
-//     }
-// }
+    fn try_from(value: PathBuf) -> Result<Self, Self::Error> {
+        value.file_name().ok_or(PathParseError(
+            "can not parse file name; terminates in `..`?".to_string(),
+        ))?;
+        value
+            .extension()
+            .ok_or(PathParseError("file has no extension".to_string()))?;
+        Ok(MyPath { path: value })
+    }
+}
 
 impl AsRef<Path> for MyPath {
     fn as_ref(&self) -> &Path {
